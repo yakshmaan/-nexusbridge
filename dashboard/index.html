@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusBridge — Operations Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0a0e17;
+    --surface:   #111827;
+    --surface2:  #1a2233;
+    --border:    #1e2d45;
+    --accent:    #00d4ff;
+    --accent2:   #00ff9d;
+    --warn:      #ffb300;
+    --danger:    #ff4757;
+    --text:      #e2e8f0;
+    --muted:     #64748b;
+    --mono:      'IBM Plex Mono', monospace;
+    --sans:      'IBM Plex Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo-text { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+  .logo-sub  { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .live-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .live-label { font-family: var(--mono); font-size: 11px; color: var(--accent2); }
+
+  /* ── Layout ── */
+  .main { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(5,1fr); gap: 16px; margin-bottom: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 20px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .card-value {
+    font-size: 28px;
+    font-weight: 600;
+    font-family: var(--mono);
+    color: var(--text);
+    line-height: 1;
+  }
+  .card-value.accent  { color: var(--accent); }
+  .card-value.green   { color: var(--accent2); }
+  .card-value.warn    { color: var(--warn); }
+  .card-value.danger  { color: var(--danger); }
+  .card-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-family: var(--mono);
+  }
+
+  /* ── Section headers ── */
+  .section-title {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── Balances table ── */
+  .balance-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .balance-row:last-child { border-bottom: none; }
+  .balance-code { color: var(--accent); }
+  .balance-currency { color: var(--muted); margin-left: 8px; }
+  .balance-amount { font-weight: 500; }
+  .balance-amount.positive { color: var(--accent2); }
+  .balance-amount.zero     { color: var(--muted); }
+  .balance-amount.negative { color: var(--danger); }
+
+  /* ── Controls ── */
+  .controls { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .control-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+  .control-row:last-child { margin-bottom: 0; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 10px; font-family: var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .field input, .field select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 8px 12px;
+    outline: none;
+    width: 160px;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+
+  .btn {
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    letter-spacing: 0.5px;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #00b8d9; }
+  .btn-success { background: var(--accent2); color: #000; }
+  .btn-success:hover { background: #00e68a; }
+  .btn-warn    { background: var(--warn); color: #000; }
+  .btn-warn:hover { opacity: .85; }
+  .btn-ghost   { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ── Activity feed ── */
+  .activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .activity-item:last-child { border-bottom: none; }
+  .activity-time { font-family: var(--mono); color: var(--muted); white-space: nowrap; min-width: 60px; }
+  .activity-badge {
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge-settled { background: rgba(0,255,157,.15); color: var(--accent2); }
+  .badge-batch   { background: rgba(0,212,255,.15); color: var(--accent); }
+  .badge-system  { background: rgba(100,116,139,.15); color: var(--muted); }
+  .badge-failed  { background: rgba(255,71,87,.15); color: var(--danger); }
+  .activity-msg  { color: var(--text); flex: 1; }
+
+  /* ── Flow diagram ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 16px 0;
+    overflow-x: auto;
+  }
+  .flow-node {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    text-align: center;
+    min-width: 110px;
+    flex-shrink: 0;
+  }
+  .flow-node.active { border-color: var(--accent); box-shadow: 0 0 12px rgba(0,212,255,.2); }
+  .flow-node.done   { border-color: var(--accent2); }
+  .flow-node-icon  { font-size: 20px; margin-bottom: 4px; }
+  .flow-node-label { font-size: 10px; font-family: var(--mono); color: var(--muted); }
+  .flow-node-value { font-size: 12px; font-family: var(--mono); color: var(--text); margin-top: 2px; }
+  .flow-arrow {
+    color: var(--border);
+    font-size: 18px;
+    padding: 0 6px;
+    flex-shrink: 0;
+  }
+  .flow-arrow.active { color: var(--accent); }
+
+  /* ── FEMA report ── */
+  .fema-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .fema-section { }
+  .fema-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-family: var(--mono);
+  }
+  .fema-row:last-child { border-bottom: none; }
+  .fema-key   { color: var(--muted); }
+  .fema-val   { color: var(--text); font-weight: 500; }
+  .fema-val.ok  { color: var(--accent2); }
+  .fema-val.bad { color: var(--danger); }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-family: var(--mono);
+    font-size: 12px;
+    max-width: 320px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all .2s;
+    z-index: 100;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.success { border-color: var(--accent2); color: var(--accent2); }
+  #toast.error   { border-color: var(--danger);  color: var(--danger); }
+  #toast.info    { border-color: var(--accent);  color: var(--accent); }
+
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-left: 8px;
+    background: rgba(0,212,255,.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,212,255,.2);
+  }
+  .reconcile-status { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+  .reconcile-status.clean  { color: var(--accent2); }
+  .reconcile-status.dirty  { color: var(--danger); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <div class="logo-text">NexusBridge</div>
+      <div class="logo-sub">Indo-US Micro-Payment Infrastructure</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-dot"></div>
+    <div class="live-label">LIVE</div>
+    <button class="btn btn-ghost" onclick="resetDemo()">Reset Demo</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- KPI Row -->
+  <div class="grid-4" id="kpi-row">
+    <div class="card">
+      <div class="card-label">Settled Payments</div>
+      <div class="card-value green" id="kpi-settled">0</div>
+      <div class="card-sub" id="kpi-settled-usd">$0.00 total</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Pending Queue</div>
+      <div class="card-value accent" id="kpi-pending">0</div>
+      <div class="card-sub">awaiting batch</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Spread Income</div>
+      <div class="card-value" id="kpi-spread">₹0.00</div>
+      <div class="card-sub">10 bps per tx</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Live FX Rate</div>
+      <div class="card-value accent" id="kpi-fx-rate">₹—</div>
+      <div class="card-sub" id="kpi-fx-source">loading...</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Reconciliation</div>
+      <div class="reconcile-status clean" id="kpi-reconcile">CLEAN ✓</div>
+      <div class="card-sub" id="kpi-suspense">FX_SUSPENSE: ₹0.00</div>
+    </div>
+  </div>
+
+  <!-- Payment Flow -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="section-title">Live Payment Flow</div>
+    <div class="flow" id="flow-diagram">
+      <div class="flow-node" id="fn-fednow">
+        <div class="flow-node-icon">🏦</div>
+        <div class="flow-node-label">FedNow</div>
+        <div class="flow-node-value" id="fn-fednow-val">—</div>
+      </div>
+      <div class="flow-arrow" id="fa-1">→</div>
+      <div class="flow-node" id="fn-translate">
+        <div class="flow-node-icon">⚙️</div>
+        <div class="flow-node-label">Translator</div>
+        <div class="flow-node-value" id="fn-translate-val">—</div>
+      </div>
+      <div class="flow-arrow" id="fa-2">→</div>
+      <div class="flow-node" id="fn-ledger">
+        <div class="flow-node-icon">📒</div>
+        <div class="flow-node-label">Ledger Lock</div>
+        <div class="flow-node-value" id="fn-ledger-val">—</div>
+      </div>
+      <div class="flow-arrow" id="fa-3">→</div>
+      <div class="flow-node" id="fn-fx">
+        <div class="flow-node-icon">💱</div>
+        <div class="flow-node-label">FX Engine</div>
+        <div class="flow-node-value" id="fn-fx-val">—</div>
+      </div>
+      <div class="flow-arrow" id="fa-4">→</div>
+      <div class="flow-node" id="fn-upi">
+        <div class="flow-node-icon">📱</div>
+        <div class="flow-node-label">UPI Payout</div>
+        <div class="flow-node-value" id="fn-upi-val">—</div>
+      </div>
+      <div class="flow-arrow" id="fa-5">→</div>
+      <div class="flow-node" id="fn-settled">
+        <div class="flow-node-icon">✅</div>
+        <div class="flow-node-label">Settled</div>
+        <div class="flow-node-value" id="fn-settled-val">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Controls -->
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="section-title">Send Single Payment</div>
+        <div class="control-row">
+          <div class="field">
+            <label>Amount (USD)</label>
+            <input type="number" id="inp-amount" value="9.50" min="0.01" max="50" step="0.01">
+          </div>
+          <div class="field">
+            <label>FX Rate (INR/USD)</label>
+            <input type="number" id="inp-rate" value="84.20" step="0.01">
+          </div>
+          <div class="field">
+            <label>Beneficiary UPI</label>
+            <input type="text" id="inp-upi" value="rahul.dev@oksbi" style="width:180px">
+          </div>
+        </div>
+        <div class="control-row">
+          <div class="field">
+            <label>Platform</label>
+            <select id="inp-platform">
+              <option>Upwork</option>
+              <option>Toptal</option>
+              <option>Fiverr</option>
+              <option>Freelancer</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" onclick="sendPayment()" id="btn-send">Send Payment</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Batch Processing</div>
+        <div class="control-row">
+          <div class="field">
+            <label>Batch Size</label>
+            <select id="inp-batch-size">
+              <option value="5">5 payments</option>
+              <option value="10" selected>10 payments</option>
+              <option value="20">20 payments</option>
+              <option value="50">50 payments</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>FX Rate</label>
+            <input type="number" id="inp-batch-rate" value="84.20" step="0.01">
+          </div>
+          <button class="btn btn-success" onclick="runBatch()" id="btn-batch">Run Batch</button>
+        </div>
+        <div id="batch-result" style="margin-top:12px; font-family:var(--mono); font-size:12px; color:var(--muted)">
+          No batch run yet
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity Feed -->
+    <div class="card">
+      <div class="section-title">Activity Feed</div>
+      <div id="activity-feed" style="max-height:280px; overflow-y:auto;">
+        <div style="color:var(--muted); font-family:var(--mono); font-size:12px; padding:20px 0; text-align:center">
+          Waiting for activity...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Ledger Balances -->
+    <div class="card">
+      <div class="section-title">Ledger Balance Sheet</div>
+      <div id="balance-sheet">
+        <div style="color:var(--muted); font-family:var(--mono); font-size:12px">Loading...</div>
+      </div>
+    </div>
+
+    <!-- FEMA Report -->
+    <div class="card">
+      <div class="section-title">FEMA Reconciliation Report
+        <button class="btn btn-ghost" style="float:right;padding:3px 10px;font-size:10px" onclick="loadFema()">Refresh</button>
+      </div>
+      <div id="fema-report">
+        <div style="color:var(--muted); font-family:var(--mono); font-size:12px">Click refresh to load</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = '';
+
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.className = '', 3000);
+}
+
+async function fetchStatus() {
+  try {
+    const r = await fetch(`${API}/api/status`);
+    const d = await r.json();
+
+    document.getElementById('kpi-settled').textContent = d.queue.settled_count;
+    document.getElementById('kpi-settled-usd').textContent = `$${d.queue.settled_usd.toFixed(2)} total`;
+    document.getElementById('kpi-pending').textContent = d.queue.pending_count;
+    document.getElementById('kpi-spread').textContent = `₹${(d.balances.FX_SPREAD_INCOME||0).toFixed(2)}`;
+
+    // Update FX rate inputs and card with live rate
+    if (d.fx && d.fx.usd_inr) {
+      document.getElementById('inp-rate').value = d.fx.usd_inr.toFixed(2);
+      document.getElementById('inp-batch-rate').value = d.fx.usd_inr.toFixed(2);
+      document.getElementById('kpi-fx-rate').textContent = '₹' + d.fx.usd_inr.toFixed(2);
+      document.getElementById('kpi-fx-source').textContent = d.fx.live ? 'live • ExchangeRate-API' : 'cached';
+    }
+
+    const clean = d.reconciliation.status === 'CLEAN';
+    const rec = document.getElementById('kpi-reconcile');
+    rec.textContent = clean ? 'CLEAN ✓' : 'DIRTY ✗';
+    rec.className = `reconcile-status ${clean ? 'clean' : 'dirty'}`;
+    document.getElementById('kpi-suspense').textContent =
+      `FX_SUSPENSE: ₹${d.reconciliation.suspense_balance_inr.toFixed(2)}`;
+
+    // Balance sheet
+    const bs = document.getElementById('balance-sheet');
+    const currencies = { NOSTRO_USD:'USD', VOSTRO_INR:'INR', USER_FLOAT_USD:'USD',
+                         USER_FLOAT_INR:'INR', SETTLEMENT_PENDING:'USD',
+                         FX_SUSPENSE:'INR', FX_SPREAD_INCOME:'INR', FAILED_TX_RESERVE:'USD' };
+    bs.innerHTML = Object.entries(d.balances).map(([code, val]) => {
+      const cls = val > 0 ? 'positive' : val === 0 ? 'zero' : 'negative';
+      const sym = (currencies[code] === 'INR') ? '₹' : '$';
+      return `<div class="balance-row">
+        <span><span class="balance-code">${code}</span></span>
+        <span class="balance-amount ${cls}">${sym}${val.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
+      </div>`;
+    }).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function loadActivity() {
+  try {
+    const r = await fetch(`${API}/api/activity`);
+    const items = await r.json();
+    const feed = document.getElementById('activity-feed');
+    if (!items.length) return;
+    const badgeMap = { SETTLED:'badge-settled', BATCH:'badge-batch', SYSTEM:'badge-system', FAILED:'badge-failed' };
+    feed.innerHTML = items.map(item => `
+      <div class="activity-item">
+        <span class="activity-time">${item.time}</span>
+        <span class="activity-badge ${badgeMap[item.type]||'badge-system'}">${item.type}</span>
+        <span class="activity-msg">${item.msg}</span>
+      </div>`).join('');
+  } catch(e) {}
+}
+
+function animateFlow(steps) {
+  const nodes = ['fn-fednow','fn-translate','fn-ledger','fn-fx','fn-upi','fn-settled'];
+  const arrows = ['fa-1','fa-2','fa-3','fa-4','fa-5'];
+  nodes.forEach(n => document.getElementById(n).className = 'flow-node');
+  arrows.forEach(a => document.getElementById(a).className = 'flow-arrow');
+
+  steps.forEach(([nodeId, arrowId, label, valueId], i) => {
+    setTimeout(() => {
+      if (arrowId) {
+        document.getElementById(arrowId).className = 'flow-arrow active';
+      }
+      document.getElementById(nodeId).className = 'flow-node active';
+      if (valueId && label) document.getElementById(valueId).textContent = label;
+    }, i * 200);
+  });
+
+  // Mark all done after animation
+  setTimeout(() => {
+    nodes.forEach(n => {
+      const el = document.getElementById(n);
+      if (el.className.includes('active')) el.className = 'flow-node done';
+    });
+  }, steps.length * 200 + 400);
+}
+
+async function sendPayment() {
+  const btn = document.getElementById('btn-send');
+  btn.disabled = true;
+  btn.textContent = 'Sending...';
+
+  const amount = parseFloat(document.getElementById('inp-amount').value);
+  const rate   = parseFloat(document.getElementById('inp-rate').value);
+  const upi    = document.getElementById('inp-upi').value;
+  const platform = document.getElementById('inp-platform').value;
+
+  // Start flow animation
+  const grossInr = (amount * rate).toFixed(2);
+  animateFlow([
+    ['fn-fednow',  null,   `$${amount}`, 'fn-fednow-val'],
+    ['fn-translate','fa-1', `${(Math.random()*0.2+0.1).toFixed(2)}ms`, 'fn-translate-val'],
+    ['fn-ledger',  'fa-2', 'LOCKED', 'fn-ledger-val'],
+    ['fn-fx',      'fa-3', `₹${grossInr}`, 'fn-fx-val'],
+    ['fn-upi',     'fa-4', upi.split('@')[0], 'fn-upi-val'],
+    ['fn-settled', 'fa-5', 'SETTLED', 'fn-settled-val'],
+  ]);
+
+  try {
+    const r = await fetch(`${API}/api/send`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ amount_usd: amount, fx_rate: rate, beneficiary_upi: upi, platform })
+    });
+    const d = await r.json();
+    if (d.error) {
+      toast(`Error: ${d.error}`, 'error');
+    } else {
+      toast(`✓ Settled tx ${d.tx_id} | ₹${d.amount_inr.toFixed(2)} → ${upi} | ${d.translate_ms.toFixed(2)}ms`, 'success');
+      setTimeout(() => { fetchStatus(); loadActivity(); }, 600);
+    }
+  } catch(e) {
+    toast('API error — is the server running?', 'error');
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Send Payment';
+}
+
+async function runBatch() {
+  const btn = document.getElementById('btn-batch');
+  btn.disabled = true;
+  btn.textContent = 'Processing...';
+
+  const count = parseInt(document.getElementById('inp-batch-size').value);
+  const rate  = parseFloat(document.getElementById('inp-batch-rate').value);
+
+  try {
+    const r = await fetch(`${API}/api/batch`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ count, fx_rate: rate })
+    });
+    const d = await r.json();
+    document.getElementById('batch-result').innerHTML =
+      `<span style="color:var(--accent2)">✓ ${d.settled}/${d.submitted} settled</span> &nbsp;|&nbsp; ` +
+      `$${d.total_usd.toFixed(2)} USD &nbsp;|&nbsp; ₹${d.total_inr.toFixed(2)} INR &nbsp;|&nbsp; ` +
+      `<span style="color:var(--accent)">${d.duration_ms}ms</span>`;
+    toast(`Batch ${d.batch_id}: ${d.settled} settled in ${d.duration_ms}ms`, 'success');
+    fetchStatus(); loadActivity();
+  } catch(e) {
+    toast('Batch failed', 'error');
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Run Batch';
+}
+
+async function loadFema() {
+  try {
+    const r = await fetch(`${API}/api/fema`);
+    const d = await r.json();
+    const t = d.transactions;
+    const b = d.balances;
+    const i = d.integrity;
+
+    document.getElementById('fema-report').innerHTML = `
+      <div class="fema-grid">
+        <div class="fema-section">
+          <div class="section-title" style="margin-bottom:8px">Transactions</div>
+          <div class="fema-row"><span class="fema-key">Settled count</span><span class="fema-val ok">${t.settled_count}</span></div>
+          <div class="fema-row"><span class="fema-key">Settled USD</span><span class="fema-val">$${t.settled_usd}</span></div>
+          <div class="fema-row"><span class="fema-key">Failed</span><span class="fema-val ${t.failed_count>0?'bad':'ok'}">${t.failed_count}</span></div>
+          <div class="fema-row"><span class="fema-key">Dead</span><span class="fema-val ${t.dead_count>0?'bad':'ok'}">${t.dead_count}</span></div>
+        </div>
+        <div class="fema-section">
+          <div class="section-title" style="margin-bottom:8px">Integrity</div>
+          <div class="fema-row"><span class="fema-key">Suspense</span><span class="fema-val ${i.suspense_clean?'ok':'bad'}">${i.suspense_clean?'CLEAN':'DIRTY'}</span></div>
+          <div class="fema-row"><span class="fema-key">Balance</span><span class="fema-val">₹${i.suspense_balance}</span></div>
+          <div class="fema-row"><span class="fema-key">Orphans</span><span class="fema-val ${i.orphan_count>0?'bad':'ok'}">${i.orphan_count}</span></div>
+          <div class="fema-row"><span class="fema-key">Nostro USD</span><span class="fema-val">$${b.nostro_usd}</span></div>
+          <div class="fema-row"><span class="fema-key">Spread Income</span><span class="fema-val ok">₹${b.fx_spread_income}</span></div>
+        </div>
+      </div>
+      <div style="margin-top:10px; font-family:var(--mono); font-size:10px; color:var(--muted)">
+        Generated: ${d.generated_at} &nbsp;|&nbsp; Period: ${d.period}
+      </div>`;
+  } catch(e) {
+    toast('Could not load FEMA report', 'error');
+  }
+}
+
+async function resetDemo() {
+  await fetch(`${API}/api/reset`, { method: 'POST' });
+  toast('Demo reset ✓', 'info');
+  fetchStatus();
+  loadActivity();
+  document.getElementById('batch-result').textContent = 'No batch run yet';
+  document.getElementById('fema-report').innerHTML =
+    '<div style="color:var(--muted); font-family:var(--mono); font-size:12px">Click refresh to load</div>';
+}
+
+// Poll every 3 seconds
+fetchStatus();
+loadActivity();
+setInterval(() => { fetchStatus(); loadActivity(); }, 3000);
+</script>
+</body>
+</html>
